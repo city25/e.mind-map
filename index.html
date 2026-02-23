@@ -3,723 +3,624 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>英语语法思维导图 - English Grammar Mind Map</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <title>英语语法思维导图</title>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&family=JetBrains+Mono:wght@400;700&display=swap');
-
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
         body {
-            font-family: 'Noto Sans SC', sans-serif;
-            background-color: #0f172a;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: #0f172a;
             color: #e2e8f0;
-            overflow: hidden; /* Prevent scroll on body, handle in canvas */
+            overflow: hidden;
+            height: 100vh;
         }
-
-        /* Custom Scrollbar */
-        ::-webkit-scrollbar {
-            width: 8px;
-            height: 8px;
-        }
-        ::-webkit-scrollbar-track {
-            background: #1e293b; 
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #475569; 
-            border-radius: 4px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #64748b; 
-        }
-
-        /* Mind Map Container */
-        #mindmap-container {
-            width: 100vw;
+        
+        #viewport {
+            width: 100%;
             height: 100vh;
             overflow: auto;
             cursor: grab;
             position: relative;
-            background-image: 
-                radial-gradient(circle at 1px 1px, rgba(255,255,255,0.05) 1px, transparent 0);
-            background-size: 40px 40px;
         }
-
-        #mindmap-container:active {
+        
+        #viewport:active {
             cursor: grabbing;
         }
-
-        /* SVG Layer for Lines */
-        #connections-layer {
+        
+        #canvas {
+            position: relative;
+            min-width: 3000px;
+            min-height: 2000px;
+            background: #0f172a;
+        }
+        
+        .node {
+            position: absolute;
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 6px;
+            padding: 8px 14px;
+            font-size: 13px;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: all 0.2s;
+            user-select: none;
+            z-index: 10;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .node:hover {
+            background: #334155;
+            border-color: #475569;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.4);
+        }
+        
+        .node.root {
+            background: #3b82f6;
+            border-color: #2563eb;
+            font-weight: bold;
+            font-size: 15px;
+            padding: 12px 20px;
+        }
+        
+        .node.level1 {
+            background: #1e293b;
+            border-left: 3px solid;
+            font-weight: 600;
+            font-size: 14px;
+        }
+        
+        .node.level2 {
+            background: #1e293b;
+            border-left: 2px solid #64748b;
+            font-size: 13px;
+        }
+        
+        .node.level3 {
+            background: #0f172a;
+            border: 1px solid #334155;
+            font-size: 12px;
+            color: #cbd5e1;
+        }
+        
+        .node.level4 {
+            background: #0f172a;
+            border: 1px solid #475569;
+            font-size: 11px;
+            color: #94a3b8;
+        }
+        
+        .node.collapsed::after {
+            content: '+';
+            margin-left: 6px;
+            color: #64748b;
+            font-weight: bold;
+        }
+        
+        .node.expanded::after {
+            content: '−';
+            margin-left: 6px;
+            color: #64748b;
+        }
+        
+        .node.leaf::after {
+            content: none;
+        }
+        
+        svg {
             position: absolute;
             top: 0;
             left: 0;
             width: 100%;
             height: 100%;
             pointer-events: none;
-            z-index: 0;
+            z-index: 1;
         }
-
-        path.connection {
+        
+        path {
             fill: none;
-            stroke-width: 2px;
-            transition: stroke-dashoffset 1s ease-in-out, stroke 0.3s;
-        }
-
-        /* Node Styling */
-        .node {
-            position: absolute;
-            z-index: 10;
-            transition: all 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
-            transform-origin: center center;
-        }
-
-        .node-content {
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
-            transition: all 0.3s ease;
-        }
-
-        .node:hover .node-content {
-            transform: translateY(-4px) scale(1.02);
-            box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.6);
-            border-color: rgba(255, 255, 255, 0.3);
-        }
-
-        .node.collapsed .collapse-btn {
-            transform: rotate(-90deg);
-            background-color: #ef4444;
+            stroke: #475569;
+            stroke-width: 1.5;
         }
         
-        .node.hidden-node {
-            opacity: 0;
-            pointer-events: none;
-            transform: scale(0.8);
-        }
-
-        /* Specific Node Types */
-        .node-root .node-content {
-            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
-            border: none;
-        }
-
-        .node-level-1 .node-content {
-            background: rgba(30, 41, 59, 0.9);
-            border-left: 4px solid #8b5cf6; /* Purple */
-        }
-        
-        .node-level-2 .node-content {
-            background: rgba(30, 41, 59, 0.85);
-            border-left: 4px solid #10b981; /* Emerald */
-        }
-
-        .node-level-3 .node-content {
-            background: rgba(30, 41, 59, 0.8);
-            border-left: 4px solid #f59e0b; /* Amber */
-        }
-
-        /* Animation for initial load */
-        @keyframes popIn {
-            0% { opacity: 0; transform: scale(0.5); }
-            100% { opacity: 1; transform: scale(1); }
-        }
-        
-        .animate-pop {
-            animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
-        }
-
-        /* Collapse Button */
-        .collapse-btn {
-            transition: transform 0.3s, background-color 0.3s;
-        }
-
-        /* Floating Controls */
         .controls {
             position: fixed;
-            bottom: 30px;
-            right: 30px;
-            z-index: 100;
+            bottom: 20px;
+            right: 20px;
             display: flex;
-            gap: 10px;
+            gap: 8px;
+            z-index: 100;
         }
         
-        .control-btn {
-            width: 48px;
-            height: 48px;
-            border-radius: 50%;
-            background: rgba(30, 41, 59, 0.8);
-            backdrop-filter: blur(4px);
-            border: 1px solid rgba(255,255,255,0.1);
-            color: white;
+        .btn {
+            width: 36px;
+            height: 36px;
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 6px;
+            color: #e2e8f0;
+            cursor: pointer;
             display: flex;
             align-items: center;
             justify-content: center;
-            cursor: pointer;
+            font-size: 16px;
             transition: all 0.2s;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
         }
         
-        .control-btn:hover {
-            background: #3b82f6;
-            transform: translateY(-2px);
+        .btn:hover {
+            background: #334155;
         }
-
-        /* Search Bar */
-        .search-container {
+        
+        .search-box {
             position: fixed;
             top: 20px;
             left: 50%;
             transform: translateX(-50%);
             z-index: 100;
-            width: 90%;
-            max-width: 600px;
         }
-
-        .search-input {
-            width: 100%;
-            padding: 12px 20px;
-            background: rgba(15, 23, 42, 0.8);
-            backdrop-filter: blur(10px);
-            border: 1px solid rgba(255,255,255,0.1);
-            border-radius: 30px;
-            color: white;
+        
+        .search-box input {
+            width: 320px;
+            padding: 10px 16px;
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 20px;
+            color: #e2e8f0;
             outline: none;
-            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
-            transition: all 0.3s;
+            font-size: 14px;
         }
-
-        .search-input:focus {
-            border-color: #3b82f6;
-            box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.2);
+        
+        .search-box input::placeholder {
+            color: #64748b;
         }
-
-        /* Highlight Class */
-        .highlighted .node-content {
-            box-shadow: 0 0 0 4px #f59e0b, 0 10px 30px -10px rgba(0, 0, 0, 0.5);
-            border-color: #f59e0b;
-            animation: pulse 2s infinite;
+        
+        .highlight {
+            background: #f59e0b !important;
+            border-color: #f59e0b !important;
+            color: #0f172a !important;
+            font-weight: bold;
         }
-
-        @keyframes pulse {
-            0% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.7); }
-            70% { box-shadow: 0 0 0 10px rgba(245, 158, 11, 0); }
-            100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
-        }
-
     </style>
 </head>
 <body>
-
-    <!-- Search Bar -->
-    <div class="search-container">
-        <input type="text" id="searchInput" class="search-input" placeholder="搜索语法点 (如: 不定式, 完成时, 标志词)...">
+    <div class="search-box">
+        <input type="text" id="search" placeholder="搜索语法点 (如: 不定式, 完成时, 标志词)..." onkeyup="searchNode(this.value)">
     </div>
-
-    <!-- Main Canvas -->
-    <div id="mindmap-container">
-        <svg id="connections-layer"></svg>
-        <div id="nodes-layer"></div>
+    
+    <div id="viewport">
+        <div id="canvas">
+            <svg id="lines"></svg>
+            <div id="nodes"></div>
+        </div>
     </div>
-
-    <!-- Controls -->
+    
     <div class="controls">
-        <button class="control-btn" onclick="resetView()" title="重置视图">
-            <i class="fas fa-compress-arrows-alt"></i>
-        </button>
-        <button class="control-btn" onclick="expandAll()" title="展开所有">
-            <i class="fas fa-expand-alt"></i>
-        </button>
-        <button class="control-btn" onclick="collapseAll()" title="收起所有">
-            <i class="fas fa-compress-alt"></i>
-        </button>
+        <button class="btn" onclick="expandAll()" title="展开全部">⊕</button>
+        <button class="btn" onclick="collapseAll()" title="收起全部">⊖</button>
+        <button class="btn" onclick="fitView()" title="适应屏幕">⌖</button>
     </div>
 
     <script>
-        // --- Data Structure based on User Input ---
-        const grammarData = {
-            id: "root",
-            label: "英语语法笔记",
-            type: "root",
+        const data = {
+            id: 'root',
+            text: '英语语法笔记',
+            level: 0,
             children: [
                 {
-                    id: "infinitive",
-                    label: "一、动词不定式 (To Do)",
-                    type: "level-1",
+                    id: 'todo',
+                    text: '一、动词不定式 (To Do)',
+                    level: 1,
+                    color: '#3b82f6',
                     children: [
                         {
-                            id: "inf-obj",
-                            label: "1. 作宾语",
-                            type: "level-2",
+                            id: 'todo-obj',
+                            text: '1. 作宾语',
+                            level: 2,
                             children: [
-                                { id: "obj-1", label: "常见动词 (want, plan, hope...)", type: "level-3", note: "例: We plan to go to Nanjing." },
-                                { id: "obj-2", label: "疑问词 + to do", type: "level-3", note: "适用: ask, learn, show... 例: teach me how to play" },
-                                { id: "obj-3", label: "it 作形式宾语", type: "level-3", note: "结构: 动词 + it + adj + to do. 例: find it difficult to learn" },
-                                { id: "obj-4", label: "易混动词 (forget/remember/try)", type: "level-3", note: "forget to do(未做) vs doing(已做)" }
+                                { id: 'todo-obj-1', text: '常见动词: want, plan, hope, wish, agree, choose...', level: 3 },
+                                { id: 'todo-obj-2', text: '疑问词 + to do (how to play)', level: 3 },
+                                { id: 'todo-obj-3', text: 'it 作形式宾语 (find it difficult to do)', level: 3 },
+                                { 
+                                    id: 'todo-obj-4', 
+                                    text: '易混淆动词对比', 
+                                    level: 3,
+                                    children: [
+                                        { id: 'conf-1', text: 'forget to do (忘了去做) vs doing (忘了做过)', level: 4 },
+                                        { id: 'conf-2', text: 'remember to do (记得去做) vs doing (记得做过)', level: 4 },
+                                        { id: 'conf-3', text: 'try to do (尽力做) vs doing (试着做)', level: 4 }
+                                    ]
+                                }
                             ]
                         },
                         {
-                            id: "inf-comp",
-                            label: "2. 作宾语补足语",
-                            type: "level-2",
+                            id: 'todo-comp',
+                            text: '2. 作宾语补足语',
+                            level: 2,
                             children: [
-                                { id: "comp-1", label: "带 to (want, ask, tell...)", type: "level-3", note: "The teacher wants us to become..." },
-                                { id: "comp-2", label: "不带 to (感官/使役)", type: "level-3", note: "see/hear/make sb do sth" },
-                                { id: "comp-3", label: "help 特殊用法", type: "level-3", note: "help sb (to) do sth" }
+                                { id: 'comp-1', text: '带 to: want/ask/tell/allow sb to do', level: 3 },
+                                { id: 'comp-2', text: '不带 to (感官动词): see, hear, notice, watch + do', level: 3 },
+                                { id: 'comp-3', text: '不带 to (使役动词): make, have, let + do', level: 3 },
+                                { id: 'comp-4', text: 'help 特殊用法: help (to) do (可省 to)', level: 3 }
                             ]
                         },
                         {
-                            id: "inf-notes",
-                            label: "3. 注意事项",
-                            type: "level-2",
+                            id: 'todo-other',
+                            text: '3. 注意事项',
+                            level: 2,
                             children: [
-                                { id: "note-1", label: "否定: not to do", type: "level-3" },
-                                { id: "note-2", label: "逻辑主语一致性", type: "level-3" }
+                                { id: 'other-1', text: '否定形式: not to do', level: 3 },
+                                { id: 'other-2', text: '逻辑主语一致性', level: 3 }
                             ]
                         }
                     ]
                 },
                 {
-                    id: "present-perfect",
-                    label: "二、现在完成时",
-                    type: "level-1",
+                    id: 'perfect',
+                    text: '二、现在完成时',
+                    level: 1,
+                    color: '#10b981',
                     children: [
+                        { id: 'perf-str', text: '构成: have/has + 过去分词(done)', level: 2 },
                         {
-                            id: "pp-form",
-                            label: "构成: have/has + done",
-                            type: "level-2"
-                        },
-                        {
-                            id: "pp-use",
-                            label: "核心用法",
-                            type: "level-2",
+                            id: 'perf-use',
+                            text: '核心用法',
+                            level: 2,
                             children: [
-                                { id: "use-1", label: "过去对现在的影响", type: "level-3", note: "标志: already, yet, just, ever, never" },
-                                { id: "use-2", label: "过去持续到现在", type: "level-3", note: "标志: for + 段, since + 点. 注意延续性动词!" }
+                                { 
+                                    id: 'use-1', 
+                                    text: '① 过去对现在的影响/结果', 
+                                    level: 3,
+                                    children: [
+                                        { id: 'mark-1', text: '标志词: already (肯定), yet (否定/疑问)', level: 4 },
+                                        { id: 'mark-2', text: '标志词: just, ever, never', level: 4 },
+                                        { id: 'ex-1', text: '例: I have eaten breakfast. (现在不饿)', level: 4 }
+                                    ]
+                                },
+                                { 
+                                    id: 'use-2', 
+                                    text: '② 过去开始持续到现在的动作/状态', 
+                                    level: 3,
+                                    children: [
+                                        { id: 'mark-3', text: 'for + 时间段 (for 3 years)', level: 4 },
+                                        { id: 'mark-4', text: 'since + 时间点 (since 2020)', level: 4 },
+                                        { id: 'warn-1', text: '⚠️ 非延续性动词不能与时间段连用!', level: 4 }
+                                    ]
+                                }
                             ]
                         },
                         {
-                            id: "pp-verb",
-                            label: "动词转换 (重点)",
-                            type: "level-2",
+                            id: 'perf-verb',
+                            text: '动词转换 (重点考点)',
+                            level: 2,
                             children: [
-                                { id: "v-1", label: "buy → have", type: "level-3" },
-                                { id: "v-2", label: "borrow → keep", type: "level-3" },
-                                { id: "v-3", label: "open → be open", type: "level-3" },
-                                { id: "v-4", label: "die → be dead", type: "level-3" },
-                                { id: "v-5", label: "join → be in", type: "level-3" }
-                            ]
-                        },
-                        {
-                            id: "pp-key",
-                            label: "特殊考点",
-                            type: "level-2",
-                            children: [
-                                { id: "key-1", label: "already (肯定) vs yet (否/疑)", type: "level-3" },
-                                { id: "key-2", label: "ever (疑问) vs never (否定)", type: "level-3" }
+                                { id: 'v-1', text: 'buy → have (拥有)', level: 3 },
+                                { id: 'v-2', text: 'borrow → keep (保留)', level: 3 },
+                                { id: 'v-3', text: 'open → be open (状态)', level: 3 },
+                                { id: 'v-4', text: 'close → be closed (状态)', level: 3 },
+                                { id: 'v-5', text: 'begin/start → be on (进行中)', level: 3 },
+                                { id: 'v-6', text: 'come/go → be in/at (在某地)', level: 3 },
+                                { id: 'v-7', text: 'join → be in / be a member of', level: 3 },
+                                { id: 'v-8', text: 'die → be dead (状态)', level: 3 },
+                                { id: 'v-9', text: 'leave → be away (from) (离开状态)', level: 3 },
+                                { id: 'v-10', text: 'fall asleep → be asleep (睡着状态)', level: 3 },
+                                { id: 'v-11', text: 'catch a cold → have a cold (患病状态)', level: 3 }
                             ]
                         }
                     ]
                 },
                 {
-                    id: "past-cont",
-                    label: "三、过去进行时",
-                    type: "level-1",
+                    id: 'past',
+                    text: '三、过去进行时',
+                    level: 1,
+                    color: '#f59e0b',
                     children: [
+                        { id: 'past-str', text: '构成: was/were + 现在分词(doing)', level: 2 },
                         {
-                            id: "pc-form",
-                            label: "构成: was/were + doing",
-                            type: "level-2"
-                        },
-                        {
-                            id: "pc-use",
-                            label: "核心用法",
-                            type: "level-2",
+                            id: 'past-use',
+                            text: '核心用法',
+                            level: 2,
                             children: [
-                                { id: "pc-u1", label: "过去某时刻正在进行", type: "level-3", note: "at 9 o'clock last night" },
-                                { id: "pc-u2", label: "过去某段持续进行", type: "level-3", note: "last winter vacation" },
-                                { id: "pc-u3", label: "when/while 连用", type: "level-3", note: "was doing... when did..." },
-                                { id: "pc-u4", label: "过去计划 (位移动词)", type: "level-3", note: "was leaving (计划而非正在)" }
+                                { 
+                                    id: 'past-1', 
+                                    text: '过去某一具体时刻正在进行', 
+                                    level: 3,
+                                    children: [
+                                        { id: 'time-1', text: 'at 8 o\'clock last night', level: 4 },
+                                        { id: 'time-2', text: 'this time yesterday', level: 4 }
+                                    ]
+                                },
+                                { 
+                                    id: 'past-2', 
+                                    text: '过去某段时间内持续进行', 
+                                    level: 3,
+                                    children: [
+                                        { id: 'time-3', text: 'last winter vacation', level: 4 },
+                                        { id: 'time-4', text: 'from 8 a.m. to 12 p.m.', level: 4 }
+                                    ]
+                                },
+                                {
+                                    id: 'past-3',
+                                    text: 'when vs while 用法区别 (重点)',
+                                    level: 3,
+                                    children: [
+                                        { id: 'when-1', text: 'when + 短暂性动词 (sudden action)', level: 4 },
+                                        { id: 'when-2', text: '例: I was walking when I met him.', level: 4 },
+                                        { id: 'while-1', text: 'while + 延续性动词 (background)', level: 4 },
+                                        { id: 'while-2', text: '例: While I was reading, he was watching TV.', level: 4 }
+                                    ]
+                                },
+                                {
+                                    id: 'past-4',
+                                    text: '过去计划/安排 (位移动词)',
+                                    level: 3,
+                                    children: [
+                                        { id: 'plan-1', text: 'was leaving (计划去)', level: 4 },
+                                        { id: 'plan-2', text: 'was coming (计划来)', level: 4 },
+                                        { id: 'plan-3', text: '适用动词: go, come, leave, start, arrive', level: 4 }
+                                    ]
+                                }
                             ]
-                        },
-                        {
-                            id: "pc-diff",
-                            label: "与一般过去时区别",
-                            type: "level-2",
-                            note: "一般过去: 完成/结果. 过去进行: 持续/未完成"
                         }
                     ]
                 }
             ]
         };
 
-        // --- Configuration ---
-        const config = {
-            nodeWidth: 220,
-            nodeHeight: 60, // Base height, expands with content
-            levelGap: 250,  // Horizontal gap
-            nodeGap: 20,    // Vertical gap
-            duration: 400
-        };
-
-        // --- State Management ---
-        let nodes = [];
-        let links = [];
-        let nodeIdCounter = 0;
-        let transform = { x: 0, y: 0, k: 1 };
-        let isDragging = false;
-        let startX, startY;
-
-        // --- Initialization ---
-        document.addEventListener('DOMContentLoaded', () => {
-            initMindMap();
-            setupInteractions();
-            setupSearch();
+        let nodeMap = new Map();
+        let expandedNodes = new Set(['root', 'todo', 'perfect', 'past']);
+        let nodePositions = new Map();
+        
+        // 树形布局算法
+        function calculateTreeLayout() {
+            const layout = new Map();
+            const levelHeight = 45;
+            const levelWidth = 320;
             
-            // Center the view initially
-            setTimeout(() => {
-                const container = document.getElementById('mindmap-container');
-                const rootNode = document.querySelector('.node-root');
-                if(rootNode) {
-                    const rootRect = rootNode.getBoundingClientRect();
-                    const contRect = container.getBoundingClientRect();
-                    container.scrollLeft = (rootNode.offsetLeft - contRect.width / 2 + 100);
-                    container.scrollTop = (rootNode.offsetTop - contRect.height / 2);
-                }
-            }, 100);
-        });
-
-        // --- Layout Engine (Simplified Tree Layout) ---
-        function calculateLayout(data) {
-            nodes = [];
-            links = [];
+            function countLeaves(node) {
+                if (!node.children || node.children.length === 0) return 1;
+                if (!expandedNodes.has(node.id)) return 1;
+                return node.children.reduce((sum, child) => sum + countLeaves(child), 0);
+            }
             
-            // 1. Flatten tree and assign levels
-            function traverse(node, level, parentId) {
-                const id = node.id || `node-${nodeIdCounter++}`;
-                const newNode = {
-                    id: id,
-                    label: node.label,
-                    type: node.type || `level-${level}`,
-                    note: node.note || "",
-                    level: level,
-                    parentId: parentId,
-                    childrenIds: [],
-                    collapsed: false,
-                    x: 0,
-                    y: 0,
-                    width: config.nodeWidth,
-                    height: 50 // Base height
-                };
+            function calculateNodePosition(node, x, startY) {
+                const leaves = countLeaves(node);
+                const height = leaves * levelHeight;
+                const y = startY + height / 2 - levelHeight / 2;
                 
-                nodes.push(newNode);
-
-                if (parentId) {
-                    const parent = nodes.find(n => n.id === parentId);
-                    if (parent) parent.childrenIds.push(id);
-                    links.push({ source: parentId, target: id });
-                }
-
-                if (node.children && node.children.length > 0) {
-                    node.children.forEach(child => traverse(child, level + 1, id));
-                }
-            }
-
-            traverse(data, 0, null);
-
-            // 2. Calculate Y positions (Post-order traversal to sum heights)
-            // We need to calculate the "size" of the subtree for each node
-            function calculateSubtreeSize(nodeId) {
-                const node = nodes.find(n => n.id === nodeId);
-                if (!node.childrenIds || node.childrenIds.length === 0 || node.collapsed) {
-                    node.subtreeHeight = config.nodeHeight + config.nodeGap;
-                    return node.subtreeHeight;
-                }
-
-                let height = 0;
-                node.childrenIds.forEach(childId => {
-                    height += calculateSubtreeSize(childId);
-                });
-                node.subtreeHeight = height;
-                return height;
-            }
-
-            const root = nodes.find(n => n.type === 'root');
-            calculateSubtreeSize(root.id);
-
-            // 3. Assign Coordinates (Pre-order)
-            function assignCoordinates(nodeId, startY) {
-                const node = nodes.find(n => n.id === nodeId);
-                node.x = node.level * config.levelGap + 50; // 50px padding left
+                layout.set(node.id, { x, y, width: getTextWidth(node.text) + 28 });
                 
-                // Center the node vertically within its allocated space
-                const childrenHeight = node.collapsed ? 0 : (node.subtreeHeight - (config.nodeHeight + config.nodeGap));
-                node.y = startY + childrenHeight / 2;
-
-                let currentY = startY;
-                if (!node.collapsed && node.childrenIds) {
-                    node.childrenIds.forEach(childId => {
-                        const childNode = nodes.find(n => n.id === childId);
-                        assignCoordinates(childId, currentY);
-                        currentY += childNode.subtreeHeight;
+                if (node.children && expandedNodes.has(node.id)) {
+                    let currentY = startY;
+                    const childX = x + levelWidth;
+                    
+                    node.children.forEach(child => {
+                        const childLeaves = countLeaves(child);
+                        const childHeight = childLeaves * levelHeight;
+                        calculateNodePosition(child, childX, currentY);
+                        currentY += childHeight;
                     });
                 }
             }
-
-            assignCoordinates(root.id, 0);
             
-            // Adjust all Y to be positive
-            const minY = Math.min(...nodes.map(n => n.y));
-            nodes.forEach(n => n.y -= minY - 50); // 50px padding top
+            const totalLeaves = countLeaves(data);
+            const totalHeight = totalLeaves * levelHeight;
+            const startY = Math.max(100, (2000 - totalHeight) / 2);
+            
+            calculateNodePosition(data, 100, startY);
+            
+            return layout;
         }
-
-        // --- Rendering ---
+        
+        function getTextWidth(text) {
+            const canvas = document.createElement('canvas');
+            const context = canvas.getContext('2d');
+            context.font = '13px -apple-system, BlinkMacSystemFont, sans-serif';
+            return context.measureText(text).width;
+        }
+        
         function render() {
-            const container = document.getElementById('nodes-layer');
-            const svg = document.getElementById('connections-layer');
-            
-            // Clear existing
+            const container = document.getElementById('nodes');
+            const svg = document.getElementById('lines');
             container.innerHTML = '';
             svg.innerHTML = '';
-
-            // Draw Links (SVG)
-            links.forEach(link => {
-                const source = nodes.find(n => n.id === link.source);
-                const target = nodes.find(n => n.id === link.target);
+            
+            nodePositions = calculateTreeLayout();
+            
+            // 绘制连线
+            drawLines(svg);
+            
+            // 绘制节点
+            nodePositions.forEach((pos, id) => {
+                const nodeData = nodeMap.get(id);
+                const div = document.createElement('div');
+                div.className = `node level${nodeData.level}`;
+                if (id === 'root') div.classList.add('root');
                 
-                // Check visibility (if parent is collapsed, don't draw)
-                if (source.collapsed) return;
-
-                const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+                if (nodeData.level === 1 && nodeData.color) {
+                    div.style.borderLeftColor = nodeData.color;
+                }
                 
-                // Bezier Curve Logic
-                const sx = source.x + source.width;
-                const sy = source.y + 30; // Center height approx
-                const tx = target.x;
-                const ty = target.y + 30;
+                if (nodeData.children && nodeData.children.length > 0) {
+                    div.classList.add(expandedNodes.has(id) ? 'expanded' : 'collapsed');
+                } else {
+                    div.classList.add('leaf');
+                }
                 
-                const c1x = sx + (tx - sx) / 2;
-                const c1y = sy;
-                const c2x = tx - (tx - sx) / 2;
-                const c2y = ty;
-
-                const d = `M ${sx} ${sy} C ${c1x} ${c1y}, ${c2x} ${c2y}, ${tx} ${ty}`;
-                
-                path.setAttribute("d", d);
-                path.setAttribute("class", "connection");
-                path.setAttribute("stroke", getLinkColor(target.level));
-                svg.appendChild(path);
+                div.style.left = pos.x + 'px';
+                div.style.top = pos.y + 'px';
+                div.textContent = nodeData.text;
+                div.dataset.id = id;
+                div.onclick = (e) => {
+                    e.stopPropagation();
+                    toggleNode(id);
+                };
+                container.appendChild(div);
             });
-
-            // Draw Nodes (HTML)
-            nodes.forEach(node => {
-                // Check if should be visible (parent not collapsed)
-                let isVisible = true;
-                let parent = nodes.find(n => n.id === node.parentId);
-                while(parent) {
-                    if(parent.collapsed) {
-                        isVisible = false;
+        }
+        
+        function drawLines(svg) {
+            nodePositions.forEach((pos, id) => {
+                const node = nodeMap.get(id);
+                if (node.level === 0) return;
+                
+                for (let [pid, pnode] of nodeMap) {
+                    if (pnode.children && pnode.children.find(c => c.id === id)) {
+                        const parentPos = nodePositions.get(pid);
+                        if (parentPos) {
+                            const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                            
+                            const startX = parentPos.x + parentPos.width;
+                            const startY = parentPos.y + 18;
+                            const endX = pos.x;
+                            const endY = pos.y + 18;
+                            
+                            const midX = (startX + endX) / 2;
+                            const d = `M ${startX} ${startY} C ${midX} ${startY}, ${midX} ${endY}, ${endX} ${endY}`;
+                            
+                            path.setAttribute('d', d);
+                            
+                            if (pnode.color) {
+                                path.style.stroke = pnode.color;
+                                path.style.opacity = '0.5';
+                            }
+                            
+                            svg.appendChild(path);
+                        }
                         break;
                     }
-                    parent = nodes.find(n => n.id === parent.parentId);
                 }
-                
-                // Root is always visible
-                if(node.type === 'root') isVisible = true;
-
-                if (!isVisible) return;
-
-                const el = document.createElement('div');
-                el.className = `node node-${node.type} animate-pop`;
-                el.id = `node-${node.id}`;
-                el.style.left = `${node.x}px`;
-                el.style.top = `${node.y}px`;
-                el.style.width = `${node.width}px`;
-                
-                // Inner HTML
-                let noteHtml = node.note ? `<div class="text-xs text-gray-400 mt-1 font-light leading-tight">${node.note}</div>` : '';
-                let collapseBtn = '';
-                
-                // Check if has visible children
-                const hasChildren = node.childrenIds && node.childrenIds.length > 0;
-                if (hasChildren) {
-                    const iconClass = node.collapsed ? 'fa-plus' : 'fa-minus';
-                    const btnColor = node.collapsed ? 'bg-red-500' : 'bg-gray-600';
-                    collapseBtn = `
-                        <div class="collapse-btn absolute -right-3 top-1/2 transform -translate-y-1/2 w-6 h-6 rounded-full ${btnColor} flex items-center justify-center cursor-pointer hover:scale-110 shadow-lg z-20" onclick="toggleNode('${node.id}', event)">
-                            <i class="fas ${iconClass} text-xs text-white"></i>
-                        </div>
-                    `;
-                }
-
-                el.innerHTML = `
-                    <div class="node-content relative rounded-xl p-4 cursor-pointer group" onclick="toggleNode('${node.id}')">
-                        <div class="font-bold text-sm md:text-base text-white leading-snug flex items-start gap-2">
-                            ${node.label}
-                        </div>
-                        ${noteHtml}
-                        ${collapseBtn}
-                    </div>
-                `;
-
-                container.appendChild(el);
             });
-            
-            // Resize SVG
-            const maxX = Math.max(...nodes.map(n => n.x)) + 400;
-            const maxY = Math.max(...nodes.map(n => n.y)) + 400;
-            svg.style.width = `${maxX}px`;
-            svg.style.height = `${maxY}px`;
-            container.style.width = `${maxX}px`;
-            container.style.height = `${maxY}px`;
         }
-
-        function getLinkColor(level) {
-            const colors = ['#3b82f6', '#8b5cf6', '#10b981', '#f59e0b', '#ec4899'];
-            return colors[level % colors.length];
-        }
-
-        function initMindMap() {
-            calculateLayout(grammarData);
-            render();
-        }
-
-        // --- Interactions ---
-        function toggleNode(id, event) {
-            if(event) event.stopPropagation();
-            
-            const node = nodes.find(n => n.id === id);
-            if (node && node.childrenIds && node.childrenIds.length > 0) {
-                node.collapsed = !node.collapsed;
-                
-                // Re-calculate layout for the whole tree because collapsing changes sizes
-                // Optimization: In a huge app, we'd only recalc subtree, but for this size, full recalc is fine and safer
-                calculateLayout(grammarData);
-                render();
+        
+        function buildNodeMap(node) {
+            nodeMap.set(node.id, node);
+            if (node.children) {
+                node.children.forEach(buildNodeMap);
             }
         }
-
-        function setupInteractions() {
-            const container = document.getElementById('mindmap-container');
+        
+        function toggleNode(id) {
+            const node = nodeMap.get(id);
+            if (!node.children || node.children.length === 0) return;
             
-            // Pan functionality
-            container.addEventListener('mousedown', (e) => {
-                if(e.target.closest('.node')) return; // Don't drag if clicking a node
-                isDragging = true;
-                startX = e.pageX - container.offsetLeft;
-                startY = e.pageY - container.offsetTop;
-                container.style.cursor = 'grabbing';
-            });
-
-            container.addEventListener('mouseleave', () => {
-                isDragging = false;
-                container.style.cursor = 'grab';
-            });
-
-            container.addEventListener('mouseup', () => {
-                isDragging = false;
-                container.style.cursor = 'grab';
-            });
-
-            container.addEventListener('mousemove', (e) => {
-                if (!isDragging) return;
-                e.preventDefault();
-                const x = e.pageX - container.offsetLeft;
-                const y = e.pageY - container.offsetTop;
-                const walkX = (x - startX) * 1.5; // Scroll speed
-                const walkY = (y - startY) * 1.5;
-                
-                container.scrollLeft -= walkX;
-                container.scrollTop -= walkY;
-                
-                startX = x;
-                startY = y;
-            });
+            if (expandedNodes.has(id)) {
+                expandedNodes.delete(id);
+            } else {
+                expandedNodes.add(id);
+            }
+            render();
         }
-
-        // --- Search Functionality ---
-        function setupSearch() {
-            const input = document.getElementById('searchInput');
-            input.addEventListener('input', (e) => {
-                const term = e.target.value.toLowerCase();
-                if (!term) {
-                    document.querySelectorAll('.highlighted').forEach(el => el.classList.remove('highlighted'));
-                    return;
-                }
-
-                // Find matching nodes
-                const matches = nodes.filter(n => 
-                    n.label.toLowerCase().includes(term) || 
-                    (n.note && n.note.toLowerCase().includes(term))
-                );
-
-                // Remove old highlights
-                document.querySelectorAll('.highlighted').forEach(el => el.classList.remove('highlighted'));
-
-                if (matches.length > 0) {
-                    // Expand parents of the first match to make it visible
-                    let parent = nodes.find(n => n.id === matches[0].parentId);
-                    let needsRerender = false;
-                    while(parent) {
-                        if(parent.collapsed) {
-                            parent.collapsed = false;
-                            needsRerender = true;
-                        }
-                        parent = nodes.find(n => n.id === parent.parentId);
-                    }
-                    
-                    if(needsRerender) {
-                        calculateLayout(grammarData);
-                        render();
-                    }
-
-                    // Highlight matches
-                    setTimeout(() => {
-                        matches.forEach(match => {
-                            const el = document.getElementById(`node-${match.id}`);
-                            if (el) el.classList.add('highlighted');
-                        });
-                        
-                        // Scroll to first match
-                        const firstEl = document.getElementById(`node-${matches[0].id}`);
-                        if(firstEl) {
-                            firstEl.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
-                        }
-                    }, 100);
-                }
-            });
-        }
-
-        // --- Controls ---
+        
         function expandAll() {
-            nodes.forEach(n => n.collapsed = false);
-            calculateLayout(grammarData);
+            expandedNodes = new Set(Array.from(nodeMap.keys()));
             render();
+            setTimeout(() => {
+                document.getElementById('viewport').scrollTo(0, 0);
+            }, 100);
         }
-
+        
         function collapseAll() {
-            // Collapse everything except root and level 1
-            nodes.forEach(n => {
-                if (n.level > 1) n.collapsed = true;
-                else n.collapsed = false;
-            });
-            calculateLayout(grammarData);
+            expandedNodes = new Set(['root']);
             render();
         }
-
-        function resetView() {
-            const container = document.getElementById('mindmap-container');
-            const rootNode = document.querySelector('.node-root');
-            if(rootNode) {
-                // Reset scroll to center root
-                container.scrollTo({
-                    left: rootNode.offsetLeft - container.clientWidth / 2 + 100,
-                    top: rootNode.offsetTop - container.clientHeight / 2,
-                    behavior: 'smooth'
-                });
-            }
+        
+        function fitView() {
+            document.getElementById('viewport').scrollTo(0, 0);
         }
-
+        
+        function searchNode(keyword) {
+            if (!keyword) {
+                document.querySelectorAll('.node').forEach(n => n.classList.remove('highlight'));
+                return;
+            }
+            
+            let found = false;
+            document.querySelectorAll('.node').forEach(node => {
+                const text = node.textContent.toLowerCase();
+                if (text.includes(keyword.toLowerCase())) {
+                    node.classList.add('highlight');
+                    if (!found) {
+                        node.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+                        found = true;
+                    }
+                    expandParents(node.dataset.id);
+                } else {
+                    node.classList.remove('highlight');
+                }
+            });
+        }
+        
+        function expandParents(id) {
+            for (let [pid, pnode] of nodeMap) {
+                if (pnode.children && pnode.children.find(c => c.id === id)) {
+                    expandedNodes.add(pid);
+                    expandParents(pid);
+                    break;
+                }
+            }
+            render();
+        }
+        
+        // 拖拽功能
+        const viewport = document.getElementById('viewport');
+        const canvas = document.getElementById('canvas');
+        let isDragging = false;
+        let startX, startY, scrollLeft, scrollTop;
+        
+        viewport.addEventListener('mousedown', (e) => {
+            // 如果点击的是节点，不启动拖拽
+            if (e.target.closest('.node')) return;
+            
+            isDragging = true;
+            viewport.style.cursor = 'grabbing';
+            startX = e.clientX;
+            startY = e.clientY;
+            scrollLeft = viewport.scrollLeft;
+            scrollTop = viewport.scrollTop;
+        });
+        
+        viewport.addEventListener('mousemove', (e) => {
+            if (!isDragging) return;
+            e.preventDefault();
+            
+            const dx = e.clientX - startX;
+            const dy = e.clientY - startY;
+            
+            viewport.scrollLeft = scrollLeft - dx;
+            viewport.scrollTop = scrollTop - dy;
+        });
+        
+        viewport.addEventListener('mouseup', () => {
+            isDragging = false;
+            viewport.style.cursor = 'grab';
+        });
+        
+        viewport.addEventListener('mouseleave', () => {
+            isDragging = false;
+            viewport.style.cursor = 'grab';
+        });
+        
+        // 阻止节点上的拖拽冒泡
+        document.addEventListener('mousedown', (e) => {
+            if (e.target.closest('.node')) {
+                e.stopPropagation();
+            }
+        }, true);
+        
+        // 初始化
+        buildNodeMap(data);
+        render();
+        
+        // 初始滚动位置
+        window.onload = () => {
+            viewport.scrollLeft = 0;
+            viewport.scrollTop = (canvas.offsetHeight - viewport.offsetHeight) / 2;
+        };
     </script>
 </body>
 </html>
